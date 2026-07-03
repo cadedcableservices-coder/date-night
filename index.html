@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Williamsport Date Night Wheel</title>
+<title>The Date Night Wheel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -71,7 +71,7 @@
   header p{
     color:var(--cream-dim);
     font-size:15px;
-    max-width:480px;
+    max-width:520px;
     margin:0 auto;
     line-height:1.6;
   }
@@ -87,7 +87,7 @@
   /* Budget panel */
   .budget-panel{
     padding:28px 30px;
-    margin-bottom:36px;
+    margin-bottom:24px;
     display:flex;
     flex-direction:column;
     gap:16px;
@@ -151,6 +151,68 @@
   .range-scale{
     display:flex;justify-content:space-between;
     font-size:11px;color:var(--cream-dim);opacity:.7;
+  }
+
+  /* Mode / region panel */
+  .mode-panel{
+    padding:24px 30px;
+    margin-bottom:24px;
+    text-align:center;
+  }
+  .mode-toggle{
+    display:inline-flex;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--line);
+    border-radius:100px;
+    padding:5px;
+    gap:4px;
+  }
+  .toggle-pill{
+    border:none;
+    background:transparent;
+    color:var(--cream-dim);
+    padding:10px 22px;
+    border-radius:100px;
+    cursor:pointer;
+    font-family:'Poppins',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    transition:all .2s ease;
+    line-height:1.3;
+  }
+  .toggle-pill small{
+    display:block;
+    font-size:10px;
+    font-weight:400;
+    opacity:.8;
+    margin-top:2px;
+  }
+  .toggle-pill.active{
+    background:linear-gradient(135deg, var(--gold-soft), var(--gold));
+    color:#241035;
+  }
+  .region-panel{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .4s ease, margin-top .4s ease;
+  }
+  .region-panel.open{
+    max-height:760px;
+    margin-top:22px;
+  }
+  .region-panel .wheel-card{
+    border:none;
+    background:none;
+    box-shadow:none;
+    padding:0;
+    margin:0 auto;
+  }
+  .region-label{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--gold-soft);
+    font-weight:600;
+    min-height:18px;
   }
 
   /* Wheels */
@@ -368,8 +430,12 @@
     gap:20px;
     margin-bottom:22px;
   }
+  .summary-grid.four-col{
+    grid-template-columns:repeat(4,1fr);
+  }
   @media (max-width:760px){
     .summary-grid{grid-template-columns:1fr;}
+    .summary-grid.four-col{grid-template-columns:1fr;}
   }
   .summary-item{
     border:1px solid var(--line);
@@ -449,10 +515,10 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">Williamsport &amp; Lycoming County</div>
+    <div class="eyebrow">Williamsport &amp; Central PA</div>
     <h1>The Date Night Wheel</h1>
-    <p>Set tonight's budget, spin for food, an activity, and a little something extra. Built for you and your wife — one spin, zero decision fatigue.</p>
-    <div class="stat-badge">78 real local picks loaded — every spin narrows to what fits your budget</div>
+    <p>Set tonight's budget, choose how far you're willing to drive, then spin for food, an activity, and a little something extra. Built for you and your wife — one spin, zero decision fatigue.</p>
+    <div class="stat-badge">5 areas across Central PA — 150+ real local picks, filtered live by your budget</div>
   </header>
 
   <div class="card budget-panel">
@@ -465,6 +531,30 @@
     </div>
     <input type="range" id="budgetSlider" min="20" max="250" step="5" value="80">
     <div class="range-scale"><span>$20</span><span>$250+</span></div>
+  </div>
+
+  <div class="card mode-panel">
+    <div class="mode-toggle">
+      <button class="toggle-pill active" id="modeLocalBtn" type="button">Local<small>Williamsport only</small></button>
+      <button class="toggle-pill" id="modeOpenBtn" type="button">Open<small>up to ~90 min away</small></button>
+    </div>
+    <div class="region-panel" id="regionPanel">
+      <div class="wheel-card">
+        <h2>Where</h2>
+        <div class="sub">Pick the area</div>
+        <div class="wheel-outer">
+          <div class="wheel-pointer"></div>
+          <div class="wheel-ring"></div>
+          <div class="wheel" id="wheel-where">
+            <div class="wheel-labels" id="labels-where"></div>
+          </div>
+          <div class="wheel-hub"></div>
+        </div>
+        <button class="spin-btn" id="spinWhereBtn" type="button">Spin Where</button>
+        <div class="pick-line" id="pickline-where"></div>
+      </div>
+      <div class="region-label" id="currentRegionLabel"></div>
+    </div>
   </div>
 
   <div class="wheels-row">
@@ -526,7 +616,12 @@
 
   <div class="card summary" id="summary">
     <h2>Tonight's Plan</h2>
-    <div class="summary-grid">
+    <div class="summary-grid" id="summaryGrid">
+      <div class="summary-item" id="sum-where-block" style="display:none;">
+        <div class="tag">Where</div>
+        <div class="name" id="sum-where-name">—</div>
+        <div class="desc" id="sum-where-desc"></div>
+      </div>
       <div class="summary-item">
         <div class="tag">Food</div>
         <div class="name" id="sum-food-name">—</div>
@@ -556,91 +651,29 @@
   </div>
 
   <footer>
-    Picks are pulled from real Williamsport &amp; Lycoming County favorites — hours, prices, and menus change, so it's worth a quick double-check before you go.<br>
-    *Little League World Series games are only in session in August.
+    Picks are pulled from real spots across Williamsport, State College, the Susquehanna Valley, the Northern Tier, and Wilkes-Barre/Scranton — hours, prices, and menus change, so it's worth a quick double-check before you go.<br>
+    *Little League World Series games and the Endless Mountain Music Festival are seasonal.
   </footer>
 </div>
 
 <script>
 (function(){
 
-  const FOOD = [
-    {name:"Original Coney Island", desc:"Hot dogs at Williamsport's landmark counter, slinging them since 1923.", cost:15},
-    {name:"Ice Cream Bench Date", desc:"Grab cones from a local stand and people-watch on a downtown bench.", cost:10},
-    {name:"Mystery Food Truck", desc:"Track down whichever food truck is parked downtown tonight.", cost:18},
-    {name:"Pizza & Porch Talk", desc:"Split a pie from a neighborhood pizzeria, no plates required.", cost:20},
-    {name:"Bullfrog Brewery", desc:"Pub fare and a flight of house-brewed beer at Williamsport's original craft brewery.", cost:55},
-    {name:"Franco's Lounge", desc:"Old-school Italian — lasagna, fettuccine alfredo, candlelight.", cost:60},
-    {name:"Boom City Restaurant & Pub", desc:"Laid-back pub plates and a full bar downtown.", cost:50},
-    {name:"Amy's Dockside", desc:"Riverside bar & grille with a patio view of the Susquehanna.", cost:50},
-    {name:"Hachiko Asian Cuisine", desc:"Sushi and hibachi for a change of pace.", cost:55},
-    {name:"Joy Thai Cuisine", desc:"Curry and noodles with real heat, if you dare.", cost:50},
-    {name:"DiSalvo's", desc:"Comfortable Italian-American classics, done right.", cost:55},
-    {name:"The Brickyard Ale House", desc:"Ale house plates in an exposed-brick dining room.", cost:55},
-    {name:"StoneHouse Wood Fired Pizza", desc:"Blistered wood-fired pies and pasta in a converted stone house.", cost:60},
-    {name:"Peter Herdic House", desc:"Fine dining inside a restored 1800s lumber-baron mansion.", cost:110},
-    {name:"The Crooked Goose", desc:"Steak and scallops — white tablecloth energy.", cost:100},
-    {name:"The James Restaurant", desc:"Polished dinner inside the Genetti Hotel.", cost:90},
-    {name:"Sweetspire Coffee & Bakery", desc:"Cozy coffee and pastries downtown — good for a slow morning date.", cost:12},
-    {name:"Cups and Cakes", desc:"Cupcakes and custom treats worth the sugar rush.", cost:10},
-    {name:"Le Chocolat", desc:"Handmade chocolates and a proper dessert stop.", cost:15},
-    {name:"Eder's Ice Cream", desc:"Local ice cream stand, cones the size of your face.", cost:10},
-    {name:"Country Cottage Ice Cream", desc:"Old-fashioned scoop shop, worth the drive.", cost:10},
-    {name:"New Trail Brewing Co.", desc:"Modern taproom, rotating beers, food truck usually parked out front.", cost:45},
-    {name:"Rosko's Brew House", desc:"Brewery-first taproom — come for the beer, not a full meal.", cost:30},
-    {name:"John Ryan Brewery", desc:"Small-batch beer in a laid-back taproom.", cost:40},
-    {name:"Pour Decisions Distillery", desc:"Craft cocktails and small-batch spirits, hand-mixed.", cost:50},
-    {name:"Nomad Distilling Co.", desc:"Mountain distillery with tastings — try the Sunday brunch.", cost:55},
-    {name:"Old Corner Hotel", desc:"A Williamsport institution — casual plates, no pretense.", cost:45},
-    {name:"Joanna's Italian Bakery", desc:"Fresh bread and Italian pastries, the good kind of detour.", cost:12},
-    {name:"Mr Sticky's", desc:"Cinnamon rolls the size of your head — worth sharing, or not.", cost:8},
-    {name:"Bald Birds Brewing", desc:"Newer taproom, easy hangout, low pressure.", cost:35},
-  ];
-
-  const ACTIVITY = [
-    {name:"River Walk Stroll", desc:"Sunset walk along the Susquehanna River Walk & Timber Trails.", cost:0},
-    {name:"Brandon Park Picnic", desc:"Blanket, snacks, and Williamsport's grand old city park.", cost:12},
-    {name:"Millionaires' Row Walk", desc:"Stroll West Fourth Street's lumber-baron mansions, invent stories about who lived there.", cost:0},
-    {name:"Indian Park Sunset", desc:"Quiet riverside park — good for a picnic and better conversation.", cost:0},
-    {name:"Disc Golf Duel", desc:"Loser buys dessert. Bring your own discs or wing it.", cost:0},
-    {name:"Little League Game*", desc:"Free World Series games at the LLWS complex. *August only.", cost:0},
-    {name:"Escape Plan PA", desc:"An hour locked in a room together, solving your way out.", cost:60},
-    {name:"Wine & Design", desc:"Guided paint night — sip, laugh, take home a questionable masterpiece.", cost:70},
-    {name:"Arts Center Movie", desc:"Catch a film inside the 1928 movie palace downtown.", cost:30},
-    {name:"Bowling + Arcade", desc:"A few frames and some skee-ball trash talk.", cost:40},
-    {name:"Bastress Mtn Tasting", desc:"Wine flight at a family-run mountain-chalet winery.", cost:45},
-    {name:"Couples Massage", desc:"Side-by-side massages at The Spa at the Genetti Hotel.", cost:160},
-    {name:"Theater League Show", desc:"A live production from the Community Theater League.", cost:100},
-    {name:"Arts Center Live Show", desc:"Concert or comedy night at the Community Arts Center.", cost:90},
-    {name:"Rider Park Hike", desc:"14 miles of trails and four scenic overlooks just north of town.", cost:0},
-    {name:"Rose Valley Lake Walk", desc:"A quiet lake past Rider Park — a slow lap, fewer people.", cost:0},
-    {name:"Taber Museum", desc:"Wander Lycoming County history: trains, lumber barons, a small fine art gallery.", cost:19},
-    {name:"Little League Museum", desc:"Tour the birthplace of Little League Baseball, sports fan or not.", cost:12},
-    {name:"Kaos Fun Zone", desc:"Bowling, arcade, laser tag, and a trampoline park under one roof.", cost:50},
-    {name:"The Hatchet House", desc:"Williamsport's axe-throwing spot. Loser buys the next round.", cost:60},
-    {name:"Hooplas Family Fun", desc:"Mini golf, mini bowling, arcade, and axe throwing, just outside town in Muncy.", cost:50},
-    {name:"Farmers Market Wander", desc:"Browse the downtown farmers market for something to cook together later.", cost:20},
-    {name:"Taproom Trivia Night", desc:"Team up for trivia at a local brewery — loser owes a drink.", cost:20},
-    {name:"West Branch Paddle", desc:"Rent kayaks and paddle a quiet stretch of the Susquehanna's West Branch.", cost:40},
-    {name:"World's End Overlook Drive", desc:"A scenic 45-minute drive to one of Pennsylvania's most photographed overlooks.", cost:15},
-    {name:"Antique Shop Treasure Hunt", desc:"Dig through downtown antique shops for the ugliest lamp you can find.", cost:10},
-  ];
-
-  const EXTRA = [
+  // ---------- Universal, location-agnostic extras (usable in every region) ----------
+  const UNIVERSAL_EXTRA = [
     {name:"Two Straws, One Milkshake", desc:"Old-fashioned and a little ridiculous. Commit to it.", cost:6},
     {name:"Cheesy Haiku Battle", desc:"Write each other the worst love haiku you can. Read them out loud.", cost:0},
     {name:"Thrift Outfit Swap", desc:"$10 each, ten minutes, find your partner the loudest outfit in the store.", cost:20},
-    {name:"Stargaze by the River", desc:"Find the darkest bench you can and name fake constellations.", cost:0},
-    {name:"Slow Dance, No Phones", desc:"One song, low light, no phones — just the two of you in the kitchen.", cost:0},
-    {name:"Blanket Fort Finale", desc:"End the night at home under a pillow fort — phones off, one more movie.", cost:0},
+    {name:"Stargaze Somewhere Dark", desc:"Find the darkest spot you can and name fake constellations.", cost:0},
+    {name:"Slow Dance, No Phones", desc:"One song, low light, no phones — wherever you're standing.", cost:0},
+    {name:"Blanket Fort Finale", desc:"End the night under a pillow fort — phones off, one more movie.", cost:0},
     {name:"Dessert Crawl", desc:"One dessert, three stops, no full plates allowed.", cost:25},
     {name:"Photo Booth Strip", desc:"Find a booth or prop up a phone — four terrible faces, framed forever.", cost:15},
     {name:"Karaoke Showdown", desc:"One song each. No take-backs.", cost:20},
     {name:"Massage Oil & Candlelight", desc:"Skip the spa — set the mood at home with oil, candles, and no rush.", cost:20},
     {name:"Arcade High-Score Battle", desc:"Loser carries the other's coat the rest of the night.", cost:25},
     {name:"Whole Dessert Menu", desc:"Order one of everything sweet on the menu. Share, or don't.", cost:60},
-    {name:"Genetti Jacuzzi Suite", desc:"Cap the night in a suite with a jacuzzi built for two — no driving home required.", cost:190},
-    {name:"Golden Hour Photo Walk", desc:"A local photographer, a quick sunset mini-session, just the two of you.", cost:110},
+    {name:"Golden Hour Photo Walk", desc:"Find a local photographer for a quick sunset mini-session together.", cost:110},
     {name:"Notes for Later", desc:"Write each other a sealed note, opened next month. No peeking early.", cost:0},
     {name:"Trade Playlists", desc:"Make each other a five-song playlist on the spot. No old favorites allowed.", cost:0},
     {name:"One Souvenir Rule", desc:"Find one cheap, ridiculous souvenir to remember tonight by.", cost:10},
@@ -648,15 +681,212 @@
     {name:"Silent Disco Walk", desc:"Share one pair of headphones and dance badly down the block.", cost:0},
     {name:"Compliment Countdown", desc:"Take turns naming things you love about each other until someone runs out.", cost:0},
     {name:"Late-Night Diner Debrief", desc:"Cap the night with pie and coffee at a diner, no matter the hour.", cost:18},
-    {name:"Genetti Lounge Nightcap", desc:"One drink each, dressed up, at the hotel lounge downtown.", cost:30},
   ];
 
+  // ---------- Region data ----------
+  const REGIONS = {
+
+    williamsport: {
+      label:"Williamsport", drive:"Home base",
+      food:[
+        {name:"Original Coney Island", desc:"Hot dogs at Williamsport's landmark counter, slinging them since 1923.", cost:15},
+        {name:"Ice Cream Bench Date", desc:"Grab cones from a local stand and people-watch on a downtown bench.", cost:10},
+        {name:"Mystery Food Truck", desc:"Track down whichever food truck is parked downtown tonight.", cost:18},
+        {name:"Pizza & Porch Talk", desc:"Split a pie from a neighborhood pizzeria, no plates required.", cost:20},
+        {name:"Bullfrog Brewery", desc:"Pub fare and a flight of house-brewed beer at Williamsport's original craft brewery.", cost:55},
+        {name:"Franco's Lounge", desc:"Old-school Italian — lasagna, fettuccine alfredo, candlelight.", cost:60},
+        {name:"Boom City Restaurant & Pub", desc:"Laid-back pub plates and a full bar downtown.", cost:50},
+        {name:"Amy's Dockside", desc:"Riverside bar & grille with a patio view of the Susquehanna.", cost:50},
+        {name:"Hachiko Asian Cuisine", desc:"Sushi and hibachi for a change of pace.", cost:55},
+        {name:"Joy Thai Cuisine", desc:"Curry and noodles with real heat, if you dare.", cost:50},
+        {name:"DiSalvo's", desc:"Comfortable Italian-American classics, done right.", cost:55},
+        {name:"The Brickyard Ale House", desc:"Ale house plates in an exposed-brick dining room.", cost:55},
+        {name:"StoneHouse Wood Fired Pizza", desc:"Blistered wood-fired pies and pasta in a converted stone house.", cost:60},
+        {name:"Peter Herdic House", desc:"Fine dining inside a restored 1800s lumber-baron mansion.", cost:110},
+        {name:"The Crooked Goose", desc:"Steak and scallops — white tablecloth energy.", cost:100},
+        {name:"The James Restaurant", desc:"Polished dinner inside the Genetti Hotel.", cost:90},
+        {name:"Sweetspire Coffee & Bakery", desc:"Cozy coffee and pastries downtown — good for a slow morning date.", cost:12},
+        {name:"Cups and Cakes", desc:"Cupcakes and custom treats worth the sugar rush.", cost:10},
+        {name:"Le Chocolat", desc:"Handmade chocolates and a proper dessert stop.", cost:15},
+        {name:"Eder's Ice Cream", desc:"Local ice cream stand, cones the size of your face.", cost:10},
+        {name:"Country Cottage Ice Cream", desc:"Old-fashioned scoop shop, worth the drive.", cost:10},
+        {name:"New Trail Brewing Co.", desc:"Modern taproom, rotating beers, food truck usually parked out front.", cost:45},
+        {name:"Rosko's Brew House", desc:"Brewery-first taproom — come for the beer, not a full meal.", cost:30},
+        {name:"John Ryan Brewery", desc:"Small-batch beer in a laid-back taproom.", cost:40},
+        {name:"Pour Decisions Distillery", desc:"Craft cocktails and small-batch spirits, hand-mixed.", cost:50},
+        {name:"Nomad Distilling Co.", desc:"Mountain distillery with tastings — try the Sunday brunch.", cost:55},
+        {name:"Old Corner Hotel", desc:"A Williamsport institution — casual plates, no pretense.", cost:45},
+        {name:"Joanna's Italian Bakery", desc:"Fresh bread and Italian pastries, the good kind of detour.", cost:12},
+        {name:"Mr Sticky's", desc:"Cinnamon rolls the size of your head — worth sharing, or not.", cost:8},
+        {name:"Bald Birds Brewing", desc:"Newer taproom, easy hangout, low pressure.", cost:35},
+      ],
+      activity:[
+        {name:"River Walk Stroll", desc:"Sunset walk along the Susquehanna River Walk & Timber Trails.", cost:0},
+        {name:"Brandon Park Picnic", desc:"Blanket, snacks, and Williamsport's grand old city park.", cost:12},
+        {name:"Millionaires' Row Walk", desc:"Stroll West Fourth Street's lumber-baron mansions, invent stories about who lived there.", cost:0},
+        {name:"Indian Park Sunset", desc:"Quiet riverside park — good for a picnic and better conversation.", cost:0},
+        {name:"Disc Golf Duel", desc:"Loser buys dessert. Bring your own discs or wing it.", cost:0},
+        {name:"Little League Game*", desc:"Free World Series games at the LLWS complex. *August only.", cost:0},
+        {name:"Escape Plan PA", desc:"An hour locked in a room together, solving your way out.", cost:60},
+        {name:"Wine & Design", desc:"Guided paint night — sip, laugh, take home a questionable masterpiece.", cost:70},
+        {name:"Arts Center Movie", desc:"Catch a film inside the 1928 movie palace downtown.", cost:30},
+        {name:"Bowling + Arcade", desc:"A few frames and some skee-ball trash talk.", cost:40},
+        {name:"Bastress Mtn Tasting", desc:"Wine flight at a family-run mountain-chalet winery.", cost:45},
+        {name:"Couples Massage", desc:"Side-by-side massages at The Spa at the Genetti Hotel.", cost:160},
+        {name:"Theater League Show", desc:"A live production from the Community Theater League.", cost:100},
+        {name:"Arts Center Live Show", desc:"Concert or comedy night at the Community Arts Center.", cost:90},
+        {name:"Rider Park Hike", desc:"14 miles of trails and four scenic overlooks just north of town.", cost:0},
+        {name:"Rose Valley Lake Walk", desc:"A quiet lake past Rider Park — a slow lap, fewer people.", cost:0},
+        {name:"Taber Museum", desc:"Wander Lycoming County history: trains, lumber barons, a small fine art gallery.", cost:19},
+        {name:"Little League Museum", desc:"Tour the birthplace of Little League Baseball, sports fan or not.", cost:12},
+        {name:"Kaos Fun Zone", desc:"Bowling, arcade, laser tag, and a trampoline park under one roof.", cost:50},
+        {name:"The Hatchet House", desc:"Williamsport's axe-throwing spot. Loser buys the next round.", cost:60},
+        {name:"Hooplas Family Fun", desc:"Mini golf, mini bowling, arcade, and axe throwing, just outside town in Muncy.", cost:50},
+        {name:"Farmers Market Wander", desc:"Browse the downtown farmers market for something to cook together later.", cost:20},
+        {name:"Taproom Trivia Night", desc:"Team up for trivia at a local brewery — loser owes a drink.", cost:20},
+        {name:"West Branch Paddle", desc:"Rent kayaks and paddle a quiet stretch of the Susquehanna's West Branch.", cost:40},
+        {name:"World's End Overlook Drive", desc:"A scenic 45-minute drive to one of Pennsylvania's most photographed overlooks.", cost:15},
+        {name:"Antique Shop Treasure Hunt", desc:"Dig through downtown antique shops for the ugliest lamp you can find.", cost:10},
+      ],
+      extraSpecific:[
+        {name:"Genetti Jacuzzi Suite", desc:"Cap the night in a suite with a jacuzzi built for two — no driving home required.", cost:190},
+        {name:"Genetti Lounge Nightcap", desc:"One drink each, dressed up, at the hotel lounge downtown.", cost:30},
+      ],
+    },
+
+    statecollege: {
+      label:"State College", drive:"~60 min away",
+      food:[
+        {name:"Grace Restaurant at Carnegie House", desc:"Fine dining crowned \"Most Romantic\" in Happy Valley for over a decade running.", cost:100},
+        {name:"Allen Street Grill", desc:"Modern American cooking at the heart of downtown's dining scene.", cost:55},
+        {name:"Triplett's at the Nittany Lion Inn", desc:"Crab cake sliders and campus's only full cocktail bar.", cost:55},
+        {name:"Carter's Table", desc:"Best lunch in town — don't skip the brisket taco.", cost:22},
+        {name:"HiWay Pizza Pub", desc:"Sicilian and Detroit-style pies, some of the best fries around.", cost:20},
+        {name:"Dagu Rice Noodle", desc:"Yunnan noodles that taste like nowhere else nearby.", cost:16},
+        {name:"Masala Palace", desc:"Authentic Indian with one of the area's best halal buffets.", cost:20},
+        {name:"Happy Valley Brewing Company", desc:"House beer and food, open late most nights.", cost:35},
+        {name:"Seven Mountain Winery", desc:"Cool-climate wines with live music evenings.", cost:35},
+        {name:"The Tavern", desc:"Fireplace, a signature cocktail called the Original Sin — easy to fall for.", cost:40},
+      ],
+      activity:[
+        {name:"Central PA Tasting Trail", desc:"Self-guided crawl through Happy Valley's breweries, distilleries, cideries and wineries.", cost:45},
+        {name:"Happy Valley Minigolf", desc:"18 holes, low stakes, high trash talk.", cost:14},
+        {name:"Escape Room Inc", desc:"Downtown puzzle room — an hour to get out together.", cost:60},
+        {name:"The State Theatre", desc:"Catch a film or live show downtown.", cost:30},
+        {name:"Boal City Brewing", desc:"Live music evenings at a laid-back taproom.", cost:30},
+        {name:"Penn State Arboretum Walk", desc:"Free public botanic garden, gorgeous in any season.", cost:0},
+        {name:"3 Dots Downtown", desc:"Easy lounge hangout — good for starting or ending a night.", cost:20},
+        {name:"Bellefonte Historic Stroll", desc:"Victorian architecture and gaslamp charm, ten minutes from downtown.", cost:0},
+        {name:"Big Spring Spirits Tour", desc:"Distillery tastings with live music some nights.", cost:35},
+      ],
+      extraSpecific:[
+        {name:"The Tavern Fireside Nightcap", desc:"Cozy fireplace lounge, order the Original Sin cocktail.", cost:20},
+        {name:"Triplett's Candlelit Cocktail", desc:"Campus's only full cocktail bar, crab cake sliders on the side.", cost:25},
+        {name:"Big Spring Spirits Flight", desc:"Small-batch spirits tasting, sometimes with live music.", cost:35},
+      ],
+    },
+
+    susquehanna: {
+      label:"Susquehanna Valley", drive:"~50 min away",
+      food:[
+        {name:"Elizabeth's An American Bistro", desc:"Upscale bistro plates in a walkable Lewisburg river town.", cost:55},
+        {name:"Owl's Nest", desc:"Exceptional, fresh Middle Eastern cooking in Lewisburg.", cost:30},
+        {name:"Brasserie Louis", desc:"French-leaning menu in Lewisburg — dress up a little.", cost:65},
+        {name:"Bull Run Tap House", desc:"Tap house plates in Lewisburg, easy and unfussy.", cost:35},
+        {name:"BJ's Market Street Tavern & Oyster Bar", desc:"Oysters and tavern fare in downtown Selinsgrove.", cost:45},
+        {name:"Isabella Restaurant and Cocktail Lounge", desc:"Dinner plus a proper cocktail lounge in Selinsgrove.", cost:50},
+        {name:"Turkey Hill Brewing Company", desc:"Brewery plates in Bloomsburg, casual and reliable.", cost:35},
+        {name:"Marley's Brewery and Grille", desc:"Bloomsburg brewery grille, good for splitting apps.", cost:35},
+        {name:"La Malbec", desc:"Described as an unexpected find — a genuine Bloomsburg hidden gem.", cost:55},
+        {name:"Selin's Grove Brewing Co.", desc:"Craft beer poured inside a three-term Pennsylvania governor's historic mansion.", cost:30},
+      ],
+      activity:[
+        {name:"Buffalo Valley Rail Trail", desc:"Flat rail trail between Lewisburg and Mifflinburg — walk or bike it.", cost:0},
+        {name:"Fero Vineyards and Winery", desc:"Cool-climate wine tasting in a quiet farm valley.", cost:35},
+        {name:"Campus Theatre", desc:"Historic single-screen theater in Lewisburg — catch whatever's playing.", cost:24},
+        {name:"Susquehanna River Kayak", desc:"Rent kayaks and paddle a slow stretch of river.", cost:45},
+        {name:"Knoebels Amusement Resort", desc:"America's largest free-admission amusement park — free to just wander, near Elysburg.", cost:20},
+        {name:"Ricketts Glen Falls Trail", desc:"22 named waterfalls on one hike, including the 94-foot Ganoga Falls.", cost:5},
+        {name:"Hunter House Museum", desc:"Small-town history museum in Lewisburg — a quieter kind of date.", cost:10},
+        {name:"Bloomsburg Theatre Ensemble", desc:"Live regional theater in downtown Bloomsburg.", cost:35},
+      ],
+      extraSpecific:[
+        {name:"Selin's Grove Brewing Nightcap", desc:"Craft pours inside a historic governor's mansion.", cost:25},
+        {name:"Isabella Cocktail Lounge", desc:"Selinsgrove's cocktail lounge — dim lights and a proper drink list.", cost:30},
+        {name:"Fero Vineyards Tasting", desc:"Cool-climate wine flight in a quiet valley.", cost:30},
+      ],
+    },
+
+    northerntier: {
+      label:"Lock Haven & Mansfield", drive:"~45 min away",
+      food:[
+        {name:"The Main Street Grill", desc:"Cozy Lock Haven grill — try the chicken gnocchi soup.", cost:25},
+        {name:"Old Corner Grill & Bottle Shop", desc:"Fresh-cut fries, a solid portobello sandwich, Lock Haven.", cost:22},
+        {name:"Broken Axe Brew House", desc:"Big Axe burger, pretzels with beer cheese — Lock Haven.", cost:28},
+        {name:"Leo's Italian & Specialty Foods", desc:"Excellent paninis, low-key Lock Haven spot.", cost:18},
+        {name:"Wellsboro House", desc:"1860s building, on-site craft beer since 2013.", cost:32},
+        {name:"Penn Wells Restaurant", desc:"Classic Wellsboro fine dining, steaks and seafood done properly.", cost:55},
+        {name:"The Steak House", desc:"Family-run in Wellsboro since 1957, old-school steakhouse charm.", cost:45},
+        {name:"Old Antlers Inn", desc:"Farm-to-table dinners in a historic Wellsboro inn.", cost:45},
+        {name:"Thin Line Tavern", desc:"Craft drinks and a solid tavern menu in Mansfield.", cost:25},
+      ],
+      activity:[
+        {name:"Hyner View State Park", desc:"1,300 feet above the river valley — hang gliders launch here, the view alone is worth it.", cost:0},
+        {name:"Bald Eagle State Park", desc:"5,900 acres between Milesburg and Lock Haven, easy trails and a lake.", cost:0},
+        {name:"Pine Creek Gorge (\"PA Grand Canyon\")", desc:"Overlooks that make you forget you're still in Pennsylvania.", cost:0},
+        {name:"Piper Aviation Museum", desc:"Small Lock Haven aviation museum, genuinely interesting even if you're not a plane person.", cost:12},
+        {name:"Endless Mountain Music Festival*", desc:"Professional musicians, small-town concert energy in Mansfield. *Seasonal.", cost:25},
+        {name:"Upper Pine Bottom State Park", desc:"Quiet creekside picnic spot, rarely crowded.", cost:0},
+        {name:"Hammermill Park", desc:"Small local Lock Haven park, easy stroll.", cost:0},
+      ],
+      extraSpecific:[
+        {name:"Broken Axe Nightcap", desc:"Big Axe burger and a pretzel with beer cheese, casual and easy.", cost:20},
+        {name:"Wellsboro House Fireside Pint", desc:"House-brewed beer inside an 1860s building.", cost:22},
+        {name:"Hyner View Sunset", desc:"Drive up to a 1,300-ft overlook above the river valley and watch hang gliders launch.", cost:0},
+      ],
+    },
+
+    wilkesbarre: {
+      label:"Wilkes-Barre & Scranton", drive:"~90 min away",
+      food:[
+        {name:"Bank + Vine", desc:"Farm-to-table in a historic downtown Wilkes-Barre building.", cost:50},
+        {name:"Cork Restaurant", desc:"Wine-focused, hospitality-first menu since 2007.", cost:60},
+        {name:"The Down Pour", desc:"Eclectic Wilkes-Barre menu, even has an umbrella room.", cost:40},
+        {name:"Kinya Ramen", desc:"Hidden-gem ramen from a Morimoto-trained chef.", cost:25},
+        {name:"El Rey Azteca", desc:"Birria tacos and burritos, a neighborhood favorite.", cost:25},
+        {name:"Dukey's Cafe", desc:"Stuffed lobster, an old-school seafood spot.", cost:55},
+        {name:"Ale Mary's at the Bittenbender", desc:"Nearly 100 craft beers in a historic 1800s Scranton building.", cost:30},
+        {name:"Istanbul Grill", desc:"Turkish grill plates, a nice change of pace.", cost:35},
+      ],
+      activity:[
+        {name:"F.M. Kirby Center for the Performing Arts", desc:"Historic downtown theater, touring shows and concerts.", cost:45},
+        {name:"Beer Boys", desc:"30+ rotating craft drafts, no-frills Wilkes-Barre taproom.", cost:20},
+        {name:"Steamtown National Historic Site", desc:"Real steam locomotives — a genuinely cool museum date in Scranton.", cost:10},
+        {name:"Electric City Aquarium and Reptile Den", desc:"Small Scranton aquarium, a weird-in-a-good-way date.", cost:24},
+        {name:"Harry Houdini Museum & Magic Show", desc:"A live magic show inside an actual Houdini museum in Scranton.", cost:30},
+        {name:"Nay Aug Park", desc:"Scranton city park with a gorge trail and a treehouse nature center.", cost:0},
+        {name:"Mohegan Sun at Pocono Downs", desc:"Casino night near Wilkes-Barre — table games, slots, a little glitz.", cost:60},
+        {name:"Chacko's Family Bowling Center", desc:"Classic Wilkes-Barre bowling alley, low-pressure fun.", cost:30},
+      ],
+      extraSpecific:[
+        {name:"Madame Jenny's Speakeasy", desc:"Enter through Ale Mary's, find the hidden door — 1920s jazz-bar vibes behind it, Scranton.", cost:40},
+        {name:"Ale Mary's Tap Takeover", desc:"Historic Bittenbender building, rotating craft beer takeovers with live entertainment.", cost:28},
+      ],
+    },
+
+  };
+
+  const REGION_ORDER = ["williamsport","statecollege","susquehanna","northerntier","wilkesbarre"];
   const PALETTE = ["#3a1440","#551a34","#241238","#43213f","#2c1236","#5c1f30"];
+  const WHERE_PALETTE = ["#6b3a1a","#7a4a12","#5c2a1e","#8a5a20","#4a2a12"];
+
+  let mode = "local"; // 'local' | 'open'
+  let currentRegionKey = "williamsport";
 
   const CATS = {
-    food:    {data: FOOD,     alloc:0.50, minFallbackCost:10},
-    activity:{data: ACTIVITY, alloc:0.35, minFallbackCost:0},
-    extra:   {data: EXTRA,    alloc:0.15, minFallbackCost:0},
+    food:    {alloc:0.50},
+    activity:{alloc:0.35},
+    extra:   {alloc:0.15},
   };
 
   const state = {};
@@ -673,12 +903,27 @@
     };
   });
 
+  const whereState = {
+    items: [],
+    rotation: 0,
+    current: null,
+    wheelEl: document.getElementById("wheel-where"),
+    labelsEl: document.getElementById("labels-where"),
+    pickLineEl: document.getElementById("pickline-where"),
+  };
+
   const LABEL_MAX = 14; // above this many options, the wheel shows color only — use "Show all options" to browse the list
 
   const budgetSlider = document.getElementById("budgetSlider");
   const budgetVal = document.getElementById("budgetVal");
   const tierChip = document.getElementById("tierChip");
   const summaryPanel = document.getElementById("summary");
+  const summaryGrid = document.getElementById("summaryGrid");
+  const regionPanel = document.getElementById("regionPanel");
+  const currentRegionLabel = document.getElementById("currentRegionLabel");
+  const modeLocalBtn = document.getElementById("modeLocalBtn");
+  const modeOpenBtn = document.getElementById("modeOpenBtn");
+  const sumWhereBlock = document.getElementById("sum-where-block");
 
   function currentBudget(){ return Number(budgetSlider.value); }
 
@@ -694,13 +939,22 @@
     budgetSlider.style.setProperty("--fill", pct+"%");
   }
 
+  function getPool(cat){
+    const region = REGIONS[currentRegionKey];
+    if(cat === "extra"){
+      return UNIVERSAL_EXTRA.concat(region.extraSpecific);
+    }
+    return region[cat];
+  }
+
   function filteredItems(cat){
     const b = currentBudget();
     const cfg = CATS[cat];
     const allowance = b * cfg.alloc;
-    let items = cfg.data.filter(i => i.cost <= allowance);
+    const pool = getPool(cat);
+    let items = pool.filter(i => i.cost <= allowance);
     if(items.length === 0){
-      const cheapest = cfg.data.slice().sort((a,b)=>a.cost-b.cost)[0];
+      const cheapest = pool.slice().sort((a,b)=>a.cost-b.cost)[0];
       items = [cheapest];
     }
     return items;
@@ -787,12 +1041,80 @@
     });
   }
 
+  // ---------- Where wheel (region picker) ----------
+  function renderWhereWheel(){
+    const items = REGION_ORDER.map(k => ({name:REGIONS[k].label, desc:REGIONS[k].drive, cost:0, key:k}));
+    whereState.items = items;
+    const n = items.length;
+    const segAngle = 360/n;
+    let gradParts = [];
+    for(let i=0;i<n;i++){
+      gradParts.push(WHERE_PALETTE[i % WHERE_PALETTE.length]+" "+(i*segAngle)+"deg "+((i+1)*segAngle)+"deg");
+    }
+    whereState.wheelEl.style.transition = "none";
+    whereState.wheelEl.style.transform = "rotate(0deg)";
+    whereState.wheelEl.style.background = "conic-gradient("+gradParts.join(",")+")";
+    whereState.rotation = 0;
+    void whereState.wheelEl.offsetWidth;
+    whereState.wheelEl.style.transition = "";
+    whereState.labelsEl.innerHTML = "";
+    const radius = 90;
+    for(let i=0;i<n;i++){
+      const theta = i*segAngle + segAngle/2;
+      const rad = theta * Math.PI/180;
+      const x = radius * Math.sin(rad);
+      const y = -radius * Math.cos(rad);
+      const div = document.createElement("div");
+      div.className = "wheel-label";
+      div.style.left = "calc(50% + "+x+"px)";
+      div.style.top = "calc(50% + "+y+"px)";
+      div.textContent = items[i].name;
+      whereState.labelsEl.appendChild(div);
+    }
+  }
+
+  function spinWhere(){
+    return new Promise(resolve=>{
+      const items = whereState.items;
+      const n = items.length;
+      const segAngle = 360/n;
+      const idx = Math.floor(Math.random()*n);
+      const theta = idx*segAngle + segAngle/2;
+      let normalized = ((-theta) % 360 + 360) % 360;
+      const spins = 5;
+      let target = (whereState.rotation - (whereState.rotation % 360)) + spins*360 + normalized;
+      if(target <= whereState.rotation) target += 360;
+      whereState.rotation = target;
+      whereState.wheelEl.style.transform = "rotate("+target+"deg)";
+      setTimeout(()=>{
+        whereState.current = items[idx];
+        whereState.pickLineEl.textContent = items[idx].name;
+        currentRegionKey = items[idx].key;
+        currentRegionLabel.textContent = "Currently exploring: "+items[idx].name+" ("+items[idx].desc+")";
+        renderAllWheels();
+        summaryPanel.classList.remove("show");
+        resolve(items[idx]);
+      }, 4300);
+    });
+  }
+
   function money(n){ return "$"+Math.round(n); }
 
   function updateSummary(){
     const f = state.food.current, a = state.activity.current, e = state.extra.current;
     if(!f && !a && !e) return;
     summaryPanel.classList.add("show");
+
+    if(mode === "open"){
+      summaryGrid.classList.add("four-col");
+      sumWhereBlock.style.display = "";
+      const w = REGIONS[currentRegionKey];
+      document.getElementById("sum-where-name").textContent = w.label;
+      document.getElementById("sum-where-desc").textContent = w.drive;
+    } else {
+      summaryGrid.classList.remove("four-col");
+      sumWhereBlock.style.display = "none";
+    }
 
     if(f){
       document.getElementById("sum-food-name").textContent = f.name;
@@ -830,7 +1152,7 @@
     document.getElementById("spinAllBtn").disabled = isSpinning;
   }
 
-  document.querySelectorAll(".spin-btn").forEach(btn=>{
+  document.querySelectorAll(".spin-btn[data-cat]").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
       const cat = btn.dataset.cat;
       setSpinning(true);
@@ -859,8 +1181,17 @@
     });
   });
 
+  document.getElementById("spinWhereBtn").addEventListener("click", async ()=>{
+    setSpinning(true);
+    await spinWhere();
+    setSpinning(false);
+  });
+
   document.getElementById("spinAllBtn").addEventListener("click", async ()=>{
     setSpinning(true);
+    if(mode === "open"){
+      await spinWhere();
+    }
     const p1 = spinCategory("food");
     await new Promise(r=>setTimeout(r,250));
     const p2 = spinCategory("activity");
@@ -880,6 +1211,31 @@
     budgetVal.textContent = currentBudget();
     tierChip.textContent = tierLabel(currentBudget());
     updateSliderFill();
+    renderAllWheels();
+    summaryPanel.classList.remove("show");
+  });
+
+  modeLocalBtn.addEventListener("click", ()=>{
+    if(mode === "local") return;
+    mode = "local";
+    currentRegionKey = "williamsport";
+    modeLocalBtn.classList.add("active");
+    modeOpenBtn.classList.remove("active");
+    regionPanel.classList.remove("open");
+    currentRegionLabel.textContent = "";
+    renderAllWheels();
+    summaryPanel.classList.remove("show");
+  });
+
+  modeOpenBtn.addEventListener("click", ()=>{
+    if(mode === "open") return;
+    mode = "open";
+    modeOpenBtn.classList.add("active");
+    modeLocalBtn.classList.remove("active");
+    regionPanel.classList.add("open");
+    renderWhereWheel();
+    const r = REGIONS[currentRegionKey];
+    currentRegionLabel.textContent = "Currently exploring: "+r.label+" ("+r.drive+") — spin Where to go somewhere new";
     renderAllWheels();
     summaryPanel.classList.remove("show");
   });
